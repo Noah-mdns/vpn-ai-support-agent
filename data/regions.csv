@@ -1,0 +1,5 @@
+country_code,country_name,isp,risk_level,status,note
+HK,Hong Kong,Unknown,medium,degraded,Cross-border path may be unstable at peak hours
+JP,Japan,Unknown,low,normal,Routing is stable for most users
+US,United States,Unknown,low,normal,No obvious region-level issue
+CN,China,CMCC,high,blocked,Carrier-level restriction detected in some regions

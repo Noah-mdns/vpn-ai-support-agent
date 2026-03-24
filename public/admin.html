@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VPN AI Agent — 管理页</title>
+    <style>
+      :root {
+        --bg: #0f1419;
+        --panel: #1a2332;
+        --border: #2d3a4d;
+        --text: #e7edf5;
+        --muted: #8b9bb0;
+        --accent: #3d8bfd;
+        --danger: #f85149;
+        --ok: #3fb950;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+      header {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      label {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      input,
+      textarea,
+      select {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 6px;
+        padding: 0.4rem 0.55rem;
+        font-size: 0.9rem;
+      }
+      input:focus,
+      textarea:focus {
+        outline: 1px solid var(--accent);
+      }
+      button {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        padding: 0.45rem 0.85rem;
+        font-size: 0.85rem;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(280px, 1fr) minmax(360px, 1.4fr);
+        gap: 0;
+        min-height: calc(100vh - 56px);
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      .pane {
+        border-right: 1px solid var(--border);
+        padding: 1rem 1.25rem;
+        overflow: auto;
+      }
+      .pane:last-child {
+        border-right: none;
+      }
+      h2 {
+        margin: 0 0 0.75rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.82rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.45rem 0.35rem;
+        border-bottom: 1px solid var(--border);
+      }
+      tr {
+        cursor: pointer;
+      }
+      tr:hover td {
+        background: rgba(61, 139, 253, 0.08);
+      }
+      tr.active td {
+        background: rgba(61, 139, 253, 0.15);
+      }
+      .badge {
+        display: inline-block;
+        padding: 0.15rem 0.4rem;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        background: var(--panel);
+        border: 1px solid var(--border);
+      }
+      .badge.ok {
+        border-color: rgba(63, 185, 80, 0.5);
+        color: var(--ok);
+      }
+      .badge.warn {
+        border-color: rgba(210, 153, 34, 0.6);
+        color: #d29922;
+      }
+      .badge.err {
+        border-color: rgba(248, 81, 73, 0.5);
+        color: var(--danger);
+      }
+      pre {
+        background: #0b0f14;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.75rem;
+        font-size: 0.75rem;
+        overflow: auto;
+        max-height: 42vh;
+      }
+      .hint {
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-top: 0.35rem;
+      }
+      .errbox {
+        color: var(--danger);
+        font-size: 0.8rem;
+        margin: 0.5rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>VPN AI Agent — 工单管理</h1>
+      <div class="row">
+        <label>API 根地址 <input id="apiBase" type="text" size="28" placeholder="http://localhost:3000" /></label>
+      </div>
+      <div class="row">
+        <label
+          >API Key（可选，与服务器 <code>API_KEY</code> 一致）
+          <input id="apiKey" type="password" size="18" placeholder="Bearer 密钥" autocomplete="off"
+        /></label>
+        <button type="button" class="secondary" id="saveKey">保存到浏览器</button>
+      </div>
+      <div class="row">
+        <button type="button" id="btnList">刷新列表</button>
+      </div>
+    </header>
+    <main>
+      <section class="pane">
+        <h2>工单列表</h2>
+        <p class="hint">点击一行查看详情；需先启动服务并配置 API Key（若已启用）。</p>
+        <div id="listError" class="errbox"></div>
+        <div style="overflow: auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>状态</th>
+                <th>更新时间</th>
+              </tr>
+            </thead>
+            <tbody id="ticketRows"></tbody>
+          </table>
+        </div>
+
+        <h2 style="margin-top: 1.25rem">新建诊断</h2>
+        <form id="formNew">
+          <div class="row" style="margin-bottom: 0.4rem">
+            <label>ticketId <input name="ticketId" required placeholder="T-1001" /></label>
+          </div>
+          <div class="row" style="margin-bottom: 0.4rem">
+            <label style="width: 100%"
+              >反馈内容
+              <textarea name="feedbackText" rows="3" style="width: 100%" required placeholder="用户原话"></textarea>
+            </label>
+          </div>
+          <div class="row" style="margin-bottom: 0.4rem">
+            <label>appVersion <input name="appVersion" placeholder="3.7.1" /></label>
+            <label>os <input name="os" placeholder="macOS 14.6" /></label>
+            <label>regionHint <input name="regionHint" placeholder="HK" /></label>
+          </div>
+          <button type="submit">提交诊断</button>
+        </form>
+        <div id="newError" class="errbox"></div>
+      </section>
+
+      <section class="pane">
+        <h2>详情 & 补充回复</h2>
+        <p class="hint">选中工单后加载详情；若状态为 <code>need_more_info</code> 可填写补充字段后提交。</p>
+        <div id="detailError" class="errbox"></div>
+        <p id="selectedTicket" class="hint"></p>
+        <pre id="detailJson">{}</pre>
+
+        <h2>补充信息（同 ticket）</h2>
+        <form id="formReply" style="opacity: 0.55" data-disabled="1">
+          <div class="row" style="margin-bottom: 0.4rem">
+            <label style="width: 100%"
+              >追加反馈
+              <textarea name="feedbackText" rows="2" style="width: 100%" placeholder="可选"></textarea>
+            </label>
+          </div>
+          <div class="row" style="margin-bottom: 0.4rem">
+            <label>appVersion <input name="appVersion" /></label>
+            <label>os <input name="os" /></label>
+            <label>regionHint <input name="regionHint" /></label>
+          </div>
+          <button type="submit">提交并重新诊断</button>
+        </form>
+      </section>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+
+      const storageKey = "vpn-ai-agent:apiKey";
+      const baseKey = "vpn-ai-agent:apiBase";
+
+      function loadSettings() {
+        $("apiKey").value = localStorage.getItem(storageKey) || "";
+        $("apiBase").value = localStorage.getItem(baseKey) || window.location.origin.replace(/\/$/, "") || "http://localhost:3000";
+      }
+
+      function apiBase() {
+        return ($("apiBase").value || "").replace(/\/$/, "") || "http://localhost:3000";
+      }
+
+      function headersJson() {
+        const h = { "Content-Type": "application/json" };
+        const k = $("apiKey").value.trim();
+        if (k) h["Authorization"] = k.startsWith("Bearer ") ? k : "Bearer " + k;
+        return h;
+      }
+
+      function statusBadge(status) {
+        if (!status) return '<span class="badge">—</span>';
+        if (status === "resolved_suggestion") return '<span class="badge ok">' + status + "</span>";
+        if (status === "need_more_info") return '<span class="badge warn">' + status + "</span>";
+        if (status === "escalated") return '<span class="badge err">' + status + "</span>";
+        return '<span class="badge">' + status + "</span>";
+      }
+
+      let selectedId = null;
+
+      async function fetchList() {
+        $("listError").textContent = "";
+        const res = await fetch(apiBase() + "/v1/diagnose?page=1&pageSize=50", { headers: headersJson() });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          $("listError").textContent = data.details || data.error || res.statusText;
+          return;
+        }
+        const tbody = $("ticketRows");
+        tbody.innerHTML = "";
+        (data.items || []).forEach((row) => {
+          const tr = document.createElement("tr");
+          if (row.ticketId === selectedId) tr.classList.add("active");
+          tr.dataset.id = row.ticketId;
+          const st = row.lastReport && row.lastReport.status;
+          tr.innerHTML =
+            "<td>" +
+            escapeHtml(row.ticketId) +
+            "</td><td>" +
+            statusBadge(st) +
+            "</td><td>" +
+            escapeHtml(row.updatedAt || "") +
+            "</td>";
+          tr.addEventListener("click", () => selectTicket(row.ticketId));
+          tbody.appendChild(tr);
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      async function selectTicket(id) {
+        selectedId = id;
+        $("detailError").textContent = "";
+        $("selectedTicket").textContent = "当前：" + id;
+        document.querySelectorAll("#ticketRows tr").forEach((tr) => {
+          tr.classList.toggle("active", tr.dataset.id === id);
+        });
+        const res = await fetch(apiBase() + "/v1/diagnose/" + encodeURIComponent(id), { headers: headersJson() });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          $("detailJson").textContent = JSON.stringify(data, null, 2);
+          $("detailError").textContent = data.details || data.error || res.statusText;
+          return;
+        }
+        $("detailJson").textContent = JSON.stringify(data, null, 2);
+        const form = $("formReply");
+        form.style.opacity = "1";
+        form.dataset.disabled = "0";
+      }
+
+      $("btnList").addEventListener("click", fetchList);
+
+      $("saveKey").addEventListener("click", () => {
+        localStorage.setItem(storageKey, $("apiKey").value.trim());
+        localStorage.setItem(baseKey, apiBase());
+        alert("已保存到 localStorage");
+      });
+
+      $("formNew").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        $("newError").textContent = "";
+        const fd = new FormData(e.target);
+        const body = {
+          ticketId: (fd.get("ticketId") || "").trim(),
+          feedbackText: (fd.get("feedbackText") || "").trim(),
+          appVersion: (fd.get("appVersion") || "").trim() || undefined,
+          os: (fd.get("os") || "").trim() || undefined,
+          regionHint: (fd.get("regionHint") || "").trim() || undefined
+        };
+        const res = await fetch(apiBase() + "/v1/diagnose", {
+          method: "POST",
+          headers: headersJson(),
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          $("newError").textContent = data.details || data.error || res.statusText;
+          return;
+        }
+        selectedId = body.ticketId;
+        $("detailJson").textContent = JSON.stringify(data, null, 2);
+        await fetchList();
+        await selectTicket(body.ticketId);
+      });
+
+      $("formReply").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!selectedId) {
+          $("detailError").textContent = "请先选择工单";
+          return;
+        }
+        $("detailError").textContent = "";
+        const fd = new FormData(e.target);
+        const body = {};
+        const ft = (fd.get("feedbackText") || "").trim();
+        const av = (fd.get("appVersion") || "").trim();
+        const os = (fd.get("os") || "").trim();
+        const rh = (fd.get("regionHint") || "").trim();
+        if (ft) body.feedbackText = ft;
+        if (av) body.appVersion = av;
+        if (os) body.os = os;
+        if (rh) body.regionHint = rh;
+        const res = await fetch(apiBase() + "/v1/diagnose/" + encodeURIComponent(selectedId) + "/reply", {
+          method: "POST",
+          headers: headersJson(),
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          $("detailError").textContent = data.details || data.error || res.statusText;
+          return;
+        }
+        $("detailJson").textContent = JSON.stringify(data, null, 2);
+        await fetchList();
+        await selectTicket(selectedId);
+      });
+
+      loadSettings();
+      fetchList();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+platform,version,is_latest,severity,known_issue_code,known_issue_desc,suggested_action
+mac,3.8.2,true,none,,,Keep latest stable
+mac,3.7.1,false,high,WG-HS-101,WireGuard handshake can fail under unstable routing,Upgrade to 3.8.2
+windows,3.8.2,true,none,,,Keep latest stable
+ios,2.9.0,false,low,IOS-DNS-009,DNS fallback is weaker on this version,Upgrade to latest iOS build
+android,3.1.0,true,none,,,Keep latest stable

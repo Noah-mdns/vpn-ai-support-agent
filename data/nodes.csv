@@ -1,0 +1,5 @@
+node_id,country_code,city,protocol,health,latency_ms,packet_loss,bandwidth_usage,last_updated
+hk-01,HK,Hong Kong,wireguard,degraded,320,0.12,0.91,2026-03-19T09:00:00Z
+hk-02,HK,Hong Kong,wireguard,healthy,140,0.03,0.54,2026-03-19T09:00:00Z
+jp-01,JP,Tokyo,wireguard,healthy,95,0.01,0.48,2026-03-19T09:00:00Z
+us-01,US,Los Angeles,openvpn,healthy,170,0.02,0.60,2026-03-19T09:00:00Z

@@ -1,0 +1,35 @@
+{
+  "reflect": {
+    "low_confidence_threshold": 0.55,
+    "max_reflect_retries": 1
+  },
+  "thresholds": {
+    "high_latency_ms": 250,
+    "high_packet_loss": 0.08,
+    "high_bandwidth_usage": 0.85
+  },
+  "symptom_keywords": {
+    "timeout": ["超时", "timeout"],
+    "slow": ["慢", "slow", "lag"],
+    "disconnect": ["断开", "drop", "disconnect"]
+  },
+  "cause_templates": {
+    "node_instability": "Node congestion or instability",
+    "outdated_version": "Outdated client version",
+    "regional_risk": "Regional network path risk"
+  },
+  "solution_templates": {
+    "node_instability": {
+      "step": "Switch to another nearby WireGuard node and retry connection.",
+      "expected": "Lower latency and reduced timeout rate."
+    },
+    "outdated_version": {
+      "step": "Upgrade client to latest stable version.",
+      "expected": "Avoid known client issues and improve connection success."
+    },
+    "regional_risk": {
+      "step": "Enable smart routing and fallback DNS in app settings.",
+      "expected": "Improve cross-region routing reliability."
+    }
+  }
+}
